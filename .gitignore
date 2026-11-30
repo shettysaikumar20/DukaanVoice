@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Production build artifacts (built automatically on Render via `npm run build`)
+client/dist/
+
+# Local SQLite databases & logs
+*.sqlite
+*.sqlite-journal
+server/*.sqlite
+server/*.sqlite-journal
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+*.env
+server/.env
+
+# System & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python bytecode
+__pycache__/
+*.pyc

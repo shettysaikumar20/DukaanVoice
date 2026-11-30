@@ -1,0 +1,29 @@
+{
+  "name": "dukaanvoice",
+  "version": "1.0.0",
+  "description": "DukaanVoice - AI-Powered Voice Bookkeeping for India's Kirana Stores",
+  "main": "server/server.js",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "build": "npm --prefix client install && npm --prefix client run build && npm --prefix server install",
+    "start": "node server/server.js",
+    "dev:server": "node server/server.js",
+    "dev:client": "npm --prefix client run dev"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "dukaanvoice",
+    "kirana",
+    "voice-ai",
+    "bookkeeping",
+    "fintech",
+    "bharat",
+    "gemini-api",
+    "retail-tech",
+    "india"
+  ],
+  "author": "Sai Kumar Shetty",
+  "license": "MIT"
+}
