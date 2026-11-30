@@ -105,6 +105,13 @@ export default function DashboardPage() {
 
           <div className="flex items-center gap-2">
             <Link
+              to="/list"
+              className="bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+            >
+              <ShoppingBag className="w-4 h-4 text-emerald-200" />
+              <span>Voice Smart List</span>
+            </Link>
+            <Link
               to="/voice"
               className="bg-dukaan-saffron hover:bg-dukaan-saffron-hover text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2"
             >
@@ -182,6 +189,123 @@ export default function DashboardPage() {
           </p>
         </div>
 
+      </div>
+
+      {/* Today's Two Profits Analysis Card */}
+      <div className="bg-gradient-to-br from-emerald-50 via-white to-amber-50 rounded-3xl p-6 border border-emerald-200/90 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cream-200/80 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider bg-dukaan-green text-white px-2.5 py-0.5 rounded-full">
+                Profit Breakdown
+              </span>
+              <h2 className="text-lg sm:text-xl font-extrabold text-dukaan-green font-sans">
+                Today's Two Profits Explained
+              </h2>
+            </div>
+            <p className="text-xs text-gray-600 mt-1">
+              Every retail shopkeeper must distinguish between product trading margins (Gross Profit) and true pocket take-home earnings (Net Profit).
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs font-bold text-gray-500 bg-white px-3 py-1.5 rounded-xl border border-cream-200 shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-dukaan-saffron" />
+            <span>Updated Today</span>
+          </div>
+        </div>
+
+        {/* The Two Profits Side-by-Side */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          
+          {/* Profit 1: Gross Trading Profit */}
+          <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-bl-full -z-0 pointer-events-none" />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">
+                    1
+                  </span>
+                  <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">
+                    Gross Trading Profit
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                  Retail Margin
+                </span>
+              </div>
+
+              <div className="my-2">
+                <span className="text-3xl font-black text-emerald-700 font-sans">
+                  ₹{today.grossProfit !== undefined ? today.grossProfit : Math.round(today.sales * 0.22)}
+                </span>
+                <span className="text-xs font-medium text-gray-500 ml-2">
+                  (~22% markup)
+                </span>
+              </div>
+
+              <p className="text-xs text-gray-600 leading-relaxed mb-3">
+                Profit generated directly from products sold before paying shop electricity, helper wages, tea, or rent.
+              </p>
+
+              <div className="text-[11px] font-mono bg-emerald-50 text-emerald-900 px-3 py-1.5 rounded-lg border border-emerald-100 flex items-center justify-between">
+                <span>Formula:</span>
+                <span className="font-bold">Total Sales (₹{today.sales}) × 22% Margin</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Profit 2: Net Operating Profit */}
+          <div className="bg-white rounded-2xl p-5 border border-blue-200 shadow-xs relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50 rounded-bl-full -z-0 pointer-events-none" />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">
+                    2
+                  </span>
+                  <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">
+                    Net Operating Profit
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                  Final Take-Home
+                </span>
+              </div>
+
+              <div className="my-2">
+                <span className={`text-3xl font-black font-sans ${(today.netProfit !== undefined ? today.netProfit : today.estimatedProfit) >= 0 ? 'text-blue-700' : 'text-red-600'}`}>
+                  ₹{today.netProfit !== undefined ? today.netProfit : today.estimatedProfit}
+                </span>
+                <span className="text-xs font-medium text-gray-500 ml-2">
+                  (true earnings)
+                </span>
+              </div>
+
+              <p className="text-xs text-gray-600 leading-relaxed mb-3">
+                Your actual bottom-line profit retained in pocket after deducting today's ₹{today.expenses} in shop expenses.
+              </p>
+
+              <div className="text-[11px] font-mono bg-blue-50 text-blue-900 px-3 py-1.5 rounded-lg border border-blue-100 flex items-center justify-between">
+                <span>Formula:</span>
+                <span className="font-bold">Gross Profit (₹{today.grossProfit || 0}) - Expenses (₹{today.expenses})</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Cash in Till Flow Banner */}
+        <div className="bg-white/80 backdrop-blur-xs rounded-xl p-3.5 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <ReceiptIndianRupee className="w-4 h-4 text-dukaan-saffron" />
+            <span className="text-gray-700">
+              <strong>Liquid Cash in Register Till:</strong> Physical cash accumulated today (Cash Sales + Repayments - Expenses)
+            </span>
+          </div>
+          <span className="font-extrabold text-sm text-dukaan-green font-mono bg-cream-100 px-3 py-1 rounded-lg border border-cream-300 shrink-0">
+            ₹{today.cashProfit !== undefined ? today.cashProfit : Math.max(0, today.sales - today.expenses)} in till
+          </span>
+        </div>
       </div>
 
       {/* 7-Day Performance Chart */}

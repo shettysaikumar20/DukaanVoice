@@ -28,8 +28,33 @@ function getFinancialContext() {
 
   // Calculate COGS (approx 78% for general Kirana goods, giving ~22% gross margin)
   const estimatedGrossMarginRate = 0.22;
-  const todayEstimatedGrossProfit = (todaySales + todayUdhaarGiven) * estimatedGrossMarginRate;
+  const todayEstimatedGrossProfit = Math.round((todaySales + todayUdhaarGiven) * estimatedGrossMarginRate);
   const todayNetProfit = Math.round(todayEstimatedGrossProfit - todayExpenses);
+  const todayCashProfit = Math.round((todaySales + todayRepayments) - todayExpenses);
+
+  const twoProfits = {
+    grossProfit: {
+      amount: todayEstimatedGrossProfit,
+      title: "Gross Profit (Trading Margin)",
+      shortTitle: "Gross Profit",
+      description: "Direct retail margin earned on goods sold today before deducting daily shop operating costs.",
+      formula: "Total Sales Revenue × 22% Margin"
+    },
+    netProfit: {
+      amount: todayNetProfit,
+      title: "Net Operating Profit (Take-Home)",
+      shortTitle: "Net Profit",
+      description: "Final business earnings retained after deducting today's operating expenses from gross profit.",
+      formula: "Gross Profit - Operating Expenses"
+    },
+    cashProfit: {
+      amount: todayCashProfit,
+      title: "Cash-in-Hand Liquid Profit",
+      shortTitle: "Cash Flow",
+      description: "Physical liquid cash accumulated in the cash till from cash sales and repayments, minus cash expenses.",
+      formula: "(Cash Sales + Repayments) - Expenses"
+    }
+  };
 
   // 2. Yesterday's figures
   const yesterdayTx = dbHelper.query(`SELECT type, amount FROM transactions WHERE date = ?`, [yesterday]);
@@ -84,6 +109,9 @@ function getFinancialContext() {
     todayUdhaarGiven,
     todayRepayments,
     todayNetProfit,
+    todayGrossProfit: todayEstimatedGrossProfit,
+    todayCashProfit,
+    twoProfits,
     yesterdaySales,
     yesterdayExpenses,
     weeklySales,
@@ -105,27 +133,28 @@ function getFinancialContext() {
 function localAssistantAnswer(question, lang = 'hi', context) {
   const q = question.toLowerCase();
 
-  // 1. Profit today / कमाई / లాభం
+  // 1. Profit today / Two profits / कमाई / లాభం
   if (
     q.includes('profit') || q.includes('kamaya') || q.includes('munafa') ||
-    q.includes('kamai') || q.includes('labham') || q.includes('earn')
+    q.includes('kamai') || q.includes('labham') || q.includes('earn') || q.includes('two profit')
   ) {
     if (lang === 'te') {
       return {
-        answer: `ఈరోజు మీ అంచనా నికర లాభం (Net Profit) సుమారు ₹${context.todayNetProfit}. ఈరోజు అమ్మకాలు ₹${context.todaySales} మరియు ఖర్చులు ₹${context.todayExpenses}.`,
-        metrics: { profit: context.todayNetProfit, sales: context.todaySales, expenses: context.todayExpenses }
+        answer: `ఈరోజు మీ రెండు లాభాలు:\n1. స్థూల లాభం (Gross Profit): ₹${context.todayGrossProfit} (అమ్మకాలపై వ్యాపార మార్జిన్).\n2. నికర లాభం (Net Profit): ₹${context.todayNetProfit} (ఖర్చులు తీసివేసిన తర్వాత నిజమైన లాభం).\nనగదు లాభం (Cash in Hand): ₹${context.todayCashProfit}.`,
+        metrics: { grossProfit: context.todayGrossProfit, netProfit: context.todayNetProfit, cashProfit: context.todayCashProfit, sales: context.todaySales, expenses: context.todayExpenses }
       };
     }
-    if (lang === 'en') {
-      return {
-        answer: `Today's estimated net profit is ₹${context.todayNetProfit}. Total sales revenue is ₹${context.todaySales} and operating expenses are ₹${context.todayExpenses} (calculated with gross margins minus expenses).`,
-        metrics: { profit: context.todayNetProfit, sales: context.todaySales, expenses: context.todayExpenses }
-      };
-    }
-    // Hindi default
+    // English default and prioritized
     return {
-      answer: `आज का आपका अनुमानित मुनाफा (Profit) लगभग ₹${context.todayNetProfit} है। आज कुल ₹${context.todaySales} की बिक्री हुई है और ₹${context.todayExpenses} का खर्च हुआ है।`,
-      metrics: { profit: context.todayNetProfit, sales: context.todaySales, expenses: context.todayExpenses }
+      answer: `Today's two profits for your store are:\n1. Gross Trading Profit: ₹${context.todayGrossProfit} — Your retail sales markup (~22% gross margin on ₹${context.todaySales} sales) before store bills.\n2. Net Operating Profit: ₹${context.todayNetProfit} — Your real take-home profit after deducting today's shop operating expenses (₹${context.todayExpenses}).\n(Your physical cash-in-hand profit in the till is ₹${context.todayCashProfit}).`,
+      metrics: {
+        grossProfit: context.todayGrossProfit,
+        netProfit: context.todayNetProfit,
+        cashProfit: context.todayCashProfit,
+        sales: context.todaySales,
+        expenses: context.todayExpenses,
+        twoProfits: context.twoProfits
+      }
     };
   }
 

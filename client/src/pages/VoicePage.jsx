@@ -286,6 +286,27 @@ export default function VoicePage() {
         </div>
       </div>
 
+      {/* Voice Mode Selector Tabs */}
+      <div className="flex items-center justify-center">
+        <div className="inline-flex items-center bg-cream-200/70 p-1.5 rounded-2xl border border-cream-300 gap-1.5">
+          <button
+            type="button"
+            className="bg-dukaan-green text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-xs flex items-center gap-2"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>Single Transaction</span>
+          </button>
+          <Link
+            to="/list"
+            className="text-gray-700 hover:text-dukaan-green hover:bg-cream-100 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2"
+          >
+            <ShoppingBag className="w-3.5 h-3.5 text-dukaan-saffron" />
+            <span>Multi-Item Smart List</span>
+            <span className="bg-dukaan-saffron text-white text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full">New</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Main Mic Pod */}
       <div className="bg-white rounded-3xl p-6 sm:p-10 border border-cream-300 shadow-dukaan-lg text-center flex flex-col items-center justify-center relative overflow-hidden">
         

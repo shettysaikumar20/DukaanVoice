@@ -13,6 +13,8 @@ DukaanVoice is a voice-first web application designed for neighborhood kirana st
 ### Key Capabilities
 
 - **Voice-First Input:** Real-time microphone listening with audio volume visualizer and instant transcription.
+- **Voice Smart List & Billing:** Speak multi-item grocery lists; the AI transcribes and extracts quantities, units, and item prices into an interactive packing checklist with real-time bill calculations and 1-click WhatsApp receipt sharing.
+- **Today's Two Profits Analysis:** Crystal-clear financial breakdown separating **Gross Trading Profit** (product sales margin before shop overheads) from **Net Operating Profit** (actual bottom-line profit after daily expenses) and liquid cash-in-till.
 - **Natural Language Parsing:** Dual-mode parsing via Google Gemini API and offline fallback logic for extracting amounts, items, and transaction types.
 - **Smart Bookkeeping:** Automated classification into Sales, Expenses, Credit purchases, and Repayments.
 - **Customer Credit Ledger:** Track customer balances with quick WhatsApp payment reminder links.

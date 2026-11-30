@@ -306,7 +306,233 @@ Return ONLY the raw JSON object.
   return localRuleBasedParser(text, customers, products);
 }
 
+/**
+ * Local Rule-based parser for itemized multi-item grocery list speech.
+ */
+function localListParser(text, customers = [], products = []) {
+  const clean = text.trim();
+  const lower = clean.toLowerCase();
+
+  let type = 'sale';
+  if (
+    lower.includes('udhaar') || lower.includes('credit') || lower.includes('baaki') ||
+    lower.includes('appu') || lower.includes('khate') || lower.includes('khata')
+  ) {
+    type = 'udhaar';
+  }
+
+  let customerName = null;
+  let customerId = null;
+
+  // Match customer from DB
+  for (const c of customers) {
+    const custRegex = new RegExp(`\\b${c.name.toLowerCase()}\\b`, 'i');
+    if (custRegex.test(lower)) {
+      customerName = c.name;
+      customerId = c.id;
+      break;
+    }
+  }
+
+  // Regex fallback customer extraction ("give to Ramesh", "Ramesh ko")
+  if (!customerName) {
+    const nameMatch = lower.match(/(?:give|de|diya|sold to|for|to|ne|ko)\s+([a-z]+)/i);
+    if (nameMatch && nameMatch[1]) {
+      const cand = nameMatch[1].trim();
+      const skip = ['cash', 'credit', 'udhaar', 'milk', 'rice', 'sugar', 'all', 'today'];
+      if (!skip.includes(cand) && cand.length > 2) {
+        customerName = cand.charAt(0).toUpperCase() + cand.slice(1);
+      }
+    }
+  }
+
+  // Normalize delimiters to split into individual items
+  let normalized = clean
+    .replace(/\b(and|aur|mariyu|plus|phir)\b/gi, ',')
+    .replace(/[;\n\r]+/g, ',')
+    .replace(/\s*,\s*/g, ',');
+
+  const rawSegments = normalized.split(',').map(s => s.trim()).filter(s => s.length > 0);
+
+  const items = [];
+  let itemCounter = 1;
+
+  rawSegments.forEach(seg => {
+    const segLower = seg.toLowerCase();
+    // Skip filler segments like "on udhaar", "cash", "total"
+    if (/^(on udhaar|udhaar|credit|cash|total|hai|ho gaya)$/i.test(segLower.trim())) {
+      return;
+    }
+
+    let itemPrice = 0;
+    let qtyStr = '1';
+    let unitStr = 'unit';
+    let prodName = '';
+    let prodId = null;
+
+    // 2. Extract Quantity & Unit (e.g. "2 kg", "500 g", "2 packets", "3 bottles", "1 liter")
+    let qtyNum = 1;
+    const qtyMatch = segLower.match(/\b(\d+(?:\.\d+)?)\s*(packets?|bottles?|kilos?|litres?|liters?|pieces?|boxes?|grams?|dozens?|pkts?|pcs|kg|gm|g|l)?\b/i);
+    if (qtyMatch) {
+      qtyNum = parseFloat(qtyMatch[1]) || 1;
+      const qUnit = qtyMatch[2] || '';
+      qtyStr = qUnit ? `${qtyMatch[1]} ${qUnit}` : `${qtyMatch[1]}`;
+      unitStr = qUnit || 'unit';
+    }
+
+    // 1. Extract Price (look for price tags or numbers not matching the quantity)
+    const allNumbers = [...segLower.matchAll(/\b\d+(?:\.\d+)?\b/g)].map(m => parseFloat(m[0]));
+    if (allNumbers.length >= 2) {
+      // If there are 2 numbers in the segment, the second one is almost always price! (e.g. "5 packets 100", "2 kg 120")
+      itemPrice = allNumbers[1];
+    } else if (allNumbers.length === 1) {
+      // If only 1 number and unit was specified (e.g. "milk 60 rs"), check if it's price or qty
+      if (/(?:rs\.?|inr|₹|rupaye|rupees)/i.test(segLower)) {
+        itemPrice = allNumbers[0];
+        qtyStr = '1';
+      } else if (!qtyMatch || !qtyMatch[2]) {
+        // e.g. "tea 80"
+        itemPrice = allNumbers[0];
+        qtyStr = '1';
+      }
+    }
+
+    // 3. Extract Item Name by stripping matched numbers, units, customer name, and stop words
+    let cleanedSeg = seg
+      .replace(/\b\d+(?:\.\d+)?\b/g, '')
+      .replace(/\b(packets?|bottles?|kilos?|litres?|liters?|pieces?|boxes?|grams?|dozens?|pkts?|pcs|kg|gm|g|l)\b/gi, '')
+      .replace(/\b(sold|give|kharida|becha|for|to|ka|ki|ke|rupaye|rupees|rs|cash|udhaar|credit|on|of|pe|se)\b/gi, '');
+      
+    if (customerName) {
+      cleanedSeg = cleanedSeg.replace(new RegExp(`\\b${customerName}\\b`, 'gi'), '');
+    }
+
+    cleanedSeg = cleanedSeg.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+
+    // Check if cleaned segment matches any product catalog
+    for (const p of products) {
+      if (segLower.includes(p.name.toLowerCase())) {
+        prodName = p.name;
+        prodId = p.id;
+        if (!itemPrice && p.selling_price) {
+          const numQty = parseFloat(qtyStr) || 1;
+          itemPrice = p.selling_price * numQty;
+        }
+        break;
+      }
+    }
+
+    if (!prodName) {
+      prodName = cleanedSeg ? cleanedSeg.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : `Item ${itemCounter}`;
+    }
+
+    if (prodName && prodName.length >= 2) {
+      items.push({
+        id: itemCounter++,
+        product_id: prodId,
+        name: prodName,
+        quantity: qtyStr,
+        unit: unitStr,
+        price: itemPrice || 0,
+        checked: false
+      });
+    }
+  });
+
+  const totalAmount = items.reduce((sum, it) => sum + (it.price || 0), 0);
+
+  return {
+    source: 'local_list_nlp',
+    confidence: 0.92,
+    parsed: {
+      type,
+      customer_name: customerName,
+      customer_id: customerId,
+      items,
+      totalAmount,
+      itemCount: items.length,
+      voice_text: text
+    }
+  };
+}
+
+/**
+ * Parses spoken itemized list using Gemini AI with fallback to localListParser
+ */
+async function parseVoiceList(text, apiKey = null, customers = [], products = []) {
+  if (apiKey && apiKey.trim() !== '') {
+    try {
+      const genAI = new GoogleGenerativeAI(apiKey.trim());
+      const model = genAI.getGenerativeModel({
+        model: 'gemini-1.5-flash',
+        generationConfig: { responseMimeType: 'application/json' }
+      });
+
+      const customerList = customers.slice(0, 15).map(c => ({ id: c.id, name: c.name }));
+      const productList = products.slice(0, 25).map(p => ({ id: p.id, name: p.name, price: p.selling_price }));
+
+      const prompt = `
+You are an expert Indian Kirana store billing and list assistant.
+The shopkeeper spoke an itemized list or customer grocery order in English, Hindi, or Hinglish:
+"${text}"
+
+Known Customers: ${JSON.stringify(customerList)}
+Known Products: ${JSON.stringify(productList)}
+
+Task:
+Extract all individual items into a structured list.
+Extract:
+- type: "sale" (default) or "udhaar" (if credit/udhaar/baaki is spoken)
+- customer_name: detected customer name or null
+- customer_id: matched customer ID or null
+- items: array of items:
+  - id: number (1, 2, 3...)
+  - name: English title-cased product name (e.g. "Basmati Rice", "Toned Milk", "Sugar")
+  - quantity: string e.g. "2 kg", "1 packet", "3 bottles"
+  - unit: unit string (e.g. "kg", "packet", "bottle", "liter")
+  - price: total price for that line item as a number (e.g. 120)
+  - product_id: matched product id or null
+- totalAmount: sum of all item prices as a number
+
+Return strictly JSON matching this structure.
+`;
+
+      const result = await model.generateContent(prompt);
+      const responseText = result.response.text();
+      const parsedData = JSON.parse(responseText);
+
+      return {
+        source: 'gemini_ai',
+        confidence: 0.98,
+        parsed: {
+          type: parsedData.type || 'sale',
+          customer_name: parsedData.customer_name || null,
+          customer_id: parsedData.customer_id || null,
+          items: (parsedData.items || []).map((it, idx) => ({
+            id: idx + 1,
+            product_id: it.product_id || null,
+            name: it.name || `Item ${idx + 1}`,
+            quantity: it.quantity || '1',
+            unit: it.unit || 'unit',
+            price: parseFloat(it.price) || 0,
+            checked: false
+          })),
+          totalAmount: parseFloat(parsedData.totalAmount) || (parsedData.items || []).reduce((s, it) => s + (parseFloat(it.price) || 0), 0),
+          itemCount: (parsedData.items || []).length,
+          voice_text: text
+        }
+      };
+    } catch (err) {
+      console.warn('Gemini list parse failed, using local list parser:', err.message);
+    }
+  }
+
+  return localListParser(text, customers, products);
+}
+
 module.exports = {
   parseVoiceCommand,
-  localRuleBasedParser
+  parseVoiceList,
+  localRuleBasedParser,
+  localListParser
 };

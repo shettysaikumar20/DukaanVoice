@@ -33,6 +33,10 @@ router.get('/dashboard', (req, res) => {
           sales: context.todaySales,
           expenses: context.todayExpenses,
           estimatedProfit: context.todayNetProfit,
+          grossProfit: context.todayGrossProfit,
+          netProfit: context.todayNetProfit,
+          cashProfit: context.todayCashProfit,
+          twoProfits: context.twoProfits,
           udhaarGiven: context.todayUdhaarGiven,
           repayments: context.todayRepayments,
           transactionCount: context.todayTxCount

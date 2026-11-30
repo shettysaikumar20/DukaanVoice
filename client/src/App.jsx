@@ -4,9 +4,10 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import { useStore } from './context/StoreContext';
 
-// 4 Focused English Pages
+// 5 Focused English Pages
 import DashboardPage from './pages/DashboardPage';
 import VoicePage from './pages/VoicePage';
+import VoiceListPage from './pages/VoiceListPage';
 import RecordsPage from './pages/RecordsPage';
 import StorePage from './pages/StorePage';
 
@@ -30,6 +31,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/voice" element={<VoicePage />} />
+            <Route path="/list" element={<VoiceListPage />} />
             <Route path="/records" element={<RecordsPage />} />
             <Route path="/store" element={<StorePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

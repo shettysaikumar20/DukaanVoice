@@ -2,13 +2,13 @@ const express = require('express');
 const router = express.Router();
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { dbHelper } = require('../db');
-const { parseVoiceCommand } = require('../services/nlpService');
+const { parseVoiceCommand, parseVoiceList } = require('../services/nlpService');
 const { answerBusinessQuestion, getFinancialContext } = require('../services/assistantService');
 
 // POST /api/ai/parse - parse voice transcript into draft transaction
 router.post('/parse', async (req, res) => {
   try {
-    const { text, language = 'hi' } = req.body;
+    const { text, language = 'en' } = req.body;
     if (!text || text.trim() === '') {
       return res.status(400).json({ success: false, error: 'Voice text is required' });
     }
@@ -31,6 +31,34 @@ router.post('/parse', async (req, res) => {
     });
   } catch (err) {
     console.error('AI parse error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/ai/parse-list - parse spoken multi-item shopping/grocery list
+router.post('/parse-list', async (req, res) => {
+  try {
+    const { text, language = 'en' } = req.body;
+    if (!text || text.trim() === '') {
+      return res.status(400).json({ success: false, error: 'List text is required' });
+    }
+
+    const settings = dbHelper.get('SELECT gemini_api_key FROM settings WHERE id = 1');
+    const apiKey = settings?.gemini_api_key || process.env.GEMINI_API_KEY;
+
+    const customers = dbHelper.query('SELECT id, name FROM customers');
+    const products = dbHelper.query('SELECT id, name, category, selling_price FROM products');
+
+    const result = await parseVoiceList(text, apiKey, customers, products);
+
+    res.json({
+      success: true,
+      data: result.parsed,
+      confidence: result.confidence,
+      source: result.source
+    });
+  } catch (err) {
+    console.error('AI list parse error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });

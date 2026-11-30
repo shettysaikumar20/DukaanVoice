@@ -147,8 +147,33 @@ router.post('/', (req, res) => {
 
     const transactionId = Number(insertStmt.lastInsertRowid);
 
-    // If item info is available, record transaction_items
-    if (product_name || product_id) {
+    // If multiple items are provided (e.g. from Voice Smart List)
+    if (Array.isArray(req.body.items) && req.body.items.length > 0) {
+      for (const it of req.body.items) {
+        const itPrice = parseFloat(it.price) || 0;
+        const itQty = parseFloat(it.quantity) || 1;
+        let itProdId = it.product_id ? Number(it.product_id) : null;
+        
+        if (!itProdId && it.name) {
+          const matchProd = dbHelper.get('SELECT id FROM products WHERE LOWER(name) = LOWER(?)', [it.name.trim()]);
+          if (matchProd) itProdId = matchProd.id;
+        }
+
+        dbHelper.run(
+          `INSERT INTO transaction_items (transaction_id, product_id, product_name, quantity, unit_price, total_price)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [transactionId, itProdId, it.name || 'Item', itQty, itPrice / (itQty || 1), itPrice]
+        );
+
+        // Decrement stock for sales and udhaar
+        if (itProdId && (type === 'sale' || type === 'udhaar')) {
+          dbHelper.run(
+            `UPDATE products SET stock_quantity = MAX(0, stock_quantity - ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [itQty, itProdId]
+          );
+        }
+      }
+    } else if (product_name || product_id) {
       let resolvedProdId = product_id ? Number(product_id) : null;
       let unitPrice = numAmount / (quantity || 1);
 

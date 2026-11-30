@@ -1,11 +1,12 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Mic, ReceiptIndianRupee, Store } from 'lucide-react';
+import { LayoutDashboard, Mic, ShoppingBag, ReceiptIndianRupee, Store } from 'lucide-react';
 
 export default function Sidebar() {
   const navItems = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/voice', label: 'Voice Bookkeeping', icon: Mic, highlight: true },
+    { to: '/list', label: 'Voice Smart List', icon: ShoppingBag },
     { to: '/records', label: 'Records & Ledger', icon: ReceiptIndianRupee },
     { to: '/store', label: 'Store & Inventory', icon: Store },
   ];
@@ -56,7 +57,7 @@ export default function Sidebar() {
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-cream-300 shadow-lg px-2 py-2">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
