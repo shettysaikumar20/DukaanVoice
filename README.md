@@ -3,6 +3,7 @@
 > **AI-Powered Voice Bookkeeping and Business Management for India's Kirana Stores**  
 > *"Speak Your Business. Manage It Smarter."*
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-dukaanvoice--qck4.onrender.com-brightgreen.svg?logo=render&logoColor=white)](https://dukaanvoice-qck4.onrender.com/)
 [![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ED.svg?logo=docker&logoColor=white)](#one-command-docker-setup)
 [![Node.js](https://img.shields.io/badge/Node.js-v22+-339933.svg?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
@@ -11,6 +12,8 @@
 [![Database](https://img.shields.io/badge/Database-SQLite%20Native-003B57.svg?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 [![AI Engine](https://img.shields.io/badge/AI-Gemini%20Flash%20%2B%20Local%20NLP-orange.svg)](https://ai.google.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
+
+🌐 **Live Application:** [https://dukaanvoice-qck4.onrender.com/](https://dukaanvoice-qck4.onrender.com/)
 
 ---
 
@@ -149,7 +152,10 @@ Access the application at `http://localhost:5000`.
 
 ## ☁️ Deployment on Render
 
-This repository includes a `render.yaml` blueprint for one-click deployment:
+This repository is deployed live on Render:
+🔗 **Live URL:** [https://dukaanvoice-qck4.onrender.com/](https://dukaanvoice-qck4.onrender.com/)
+
+It includes a `render.yaml` blueprint for one-click deployment:
 
 1. Connect `https://github.com/shettysaikumar20/DukaanVoice` to [Render](https://render.com).
 2. Choose **Blueprint** or **Web Service**:
