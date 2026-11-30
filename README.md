@@ -32,6 +32,19 @@ DukaanVoice is a voice-first web application designed for neighborhood kirana st
 
 ---
 
+## One-Command Docker Setup
+
+Start DukaanVoice with Docker (zero API keys or configuration required):
+
+```bash
+docker compose up --build
+```
+
+Then open in your browser:
+- `http://localhost:3000` or `http://localhost:5000`
+
+---
+
 ## Deployment on Render
 
 This repository includes a `render.yaml` specification for fast deployment to Render.
