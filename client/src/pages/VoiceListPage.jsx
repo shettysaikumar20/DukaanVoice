@@ -28,9 +28,10 @@ import {
 } from '../services/speech';
 
 export default function VoiceListPage() {
-  const { customers, storeSettings, addTransaction, showToast } = useStore();
+  const { storeSettings, triggerRefresh, showToast } = useStore();
   const { speakText } = useLanguage();
 
+  const [customers, setCustomers] = useState([]);
   const [isRecording, setIsRecording] = useState(false);
   const [micVolume, setMicVolume] = useState(0);
   const [transcript, setTranscript] = useState('');
@@ -47,6 +48,18 @@ export default function VoiceListPage() {
   const audioVisualizerRef = useRef(null);
   const mediaStreamRef = useRef(null);
 
+  // Fetch customers on mount
+  useEffect(() => {
+    fetch('/api/customers')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.data) {
+          setCustomers(data.data);
+        }
+      })
+      .catch(err => console.error('Error fetching customers:', err));
+  }, []);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -56,13 +69,22 @@ export default function VoiceListPage() {
 
   const startListening = async () => {
     try {
-      const stream = await requestMicrophoneStream();
-      mediaStreamRef.current = stream;
+      if (!isSpeechRecognitionSupported()) {
+        showToast('Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge, or use sample buttons.', 'info');
+        return;
+      }
 
-      const visualizer = createAudioVisualizer(stream, (vol) => {
-        setMicVolume(vol);
-      });
-      audioVisualizerRef.current = visualizer;
+      try {
+        const stream = await requestMicrophoneStream();
+        mediaStreamRef.current = stream;
+
+        const visualizer = createAudioVisualizer(stream, (vol) => {
+          setMicVolume(vol);
+        });
+        audioVisualizerRef.current = visualizer;
+      } catch (permErr) {
+        console.warn('AudioContext volume meter notice (continuing with SpeechRecognition):', permErr);
+      }
 
       const recognition = createSpeechRecognizer({
         language: 'en',
@@ -78,6 +100,7 @@ export default function VoiceListPage() {
         onError: (err) => {
           console.warn('Speech error:', err);
           showToast(err.message || 'Speech recognition notice', 'info');
+          setIsRecording(false);
         },
         onEnd: () => {
           setIsRecording(false);
@@ -95,8 +118,9 @@ export default function VoiceListPage() {
       showToast('Microphone listening... Speak your grocery items list.', 'info');
     } catch (err) {
       console.error('Mic start error:', err);
-      showToast(err.message || 'Microphone access denied. You can type or paste the list below.', 'error');
+      showToast(err.message || 'Microphone access denied. You can type or click samples below.', 'error');
       setIsRecording(false);
+      setMicVolume(0);
     }
   };
 
@@ -122,6 +146,9 @@ export default function VoiceListPage() {
   const toggleRecording = () => {
     if (isRecording) {
       stopListening();
+      if (transcript && transcript.trim()) {
+        handleProcessList(transcript.trim());
+      }
     } else {
       startListening();
     }
@@ -249,17 +276,27 @@ export default function VoiceListPage() {
       }))
     };
 
-    const res = await addTransaction(txPayload);
-    if (res.success) {
-      showToast(`Successfully saved ₹${totalBillAmount} ${overrideType === 'udhaar' ? 'credit order' : 'cash sale'}!`, 'success');
-      speakText(`Bill of ${totalBillAmount} rupees recorded successfully.`, 'en-IN');
-      // Clear current list
-      setItems([]);
-      setTranscript('');
-      setCustomCustomerName('');
-      setSelectedCustomerId('');
-    } else {
-      showToast(res.error || 'Failed to save transaction', 'error');
+    try {
+      const res = await fetch('/api/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(txPayload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`Successfully saved ₹${totalBillAmount} ${overrideType === 'udhaar' ? 'credit order' : 'cash sale'}!`, 'success');
+        speakText(`Bill of ${totalBillAmount} rupees recorded successfully.`, 'en-IN');
+        triggerRefresh();
+        // Clear current list
+        setItems([]);
+        setTranscript('');
+        setCustomCustomerName('');
+        setSelectedCustomerId('');
+      } else {
+        showToast(data.error || 'Failed to save transaction', 'error');
+      }
+    } catch (e) {
+      showToast('Error saving transaction: ' + e.message, 'error');
     }
   };
 
@@ -495,7 +532,7 @@ export default function VoiceListPage() {
                 className="text-xs bg-cream-50 border border-cream-300 rounded-xl px-2.5 py-1.5 font-medium outline-none focus:ring-1 focus:ring-dukaan-green"
               >
                 <option value="">Walk-in Customer</option>
-                {customers.map(c => (
+                {(customers || []).map(c => (
                   <option key={c.id} value={c.id}>{c.name} (₹{c.balance})</option>
                 ))}
               </select>

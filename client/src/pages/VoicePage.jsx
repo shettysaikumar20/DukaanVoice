@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Mic, 
   MicOff, 
@@ -91,17 +92,13 @@ export default function VoicePage() {
       stream = await requestMicrophoneStream();
       mediaStreamRef.current = stream;
       setPermissionGranted(true);
+      const visualizer = createAudioVisualizer(stream, (vol) => {
+        setAudioVolume(vol);
+      });
+      visualizerRef.current = visualizer;
     } catch (permErr) {
-      console.warn('Microphone permission error:', permErr);
-      setPermissionGranted(false);
-      setErrorMsg('Microphone access is blocked. Please click the lock or camera icon in the browser address bar and choose "Allow".');
-      return;
+      console.warn('Audio analyser notice (proceeding directly to SpeechRecognition):', permErr);
     }
-
-    const visualizer = createAudioVisualizer(stream, (vol) => {
-      setAudioVolume(vol);
-    });
-    visualizerRef.current = visualizer;
 
     if (!isSpeechRecognitionSupported()) {
       setErrorMsg('Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge, or type in the box below.');
